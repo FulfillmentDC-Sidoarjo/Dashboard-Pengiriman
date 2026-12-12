@@ -359,6 +359,16 @@
 #out2 .opcard:focus-visible{outline:0;box-shadow:inset 0 0 0 3px #e5bd58}
 @media(max-width:640px){#out2 .tk.opcard{--stub:24%;aspect-ratio:auto;min-height:0}#out2 .opmain{padding:8px;gap:4px}#out2 .opkey{font-size:12px}#out2 .opstore{font-size:12px}#out2 .oplabel{font-size:9px}#out2 .opval,#out2 .opstatus{font-size:10px}#out2 .opbu{font-size:9px;padding:3px 4px}#out2 .opvehicle,#out2 .opmeta{gap:4px}#out2 .opvehicle>div{padding:4px}#out2 .opstub{padding:4px}#out2 .opgo{font-size:10px;padding:6px 5px}}
 
+
+/* Approved Cinema Ticket: Navy Art Deco */
+#out2 .tk.opcard{--stub:12%}
+#out2 .opstub{position:relative;padding:0;overflow:hidden;cursor:pointer;border-left:1px dashed #a7b9ce;background:linear-gradient(135deg,#0b1c32,#173b60,#0b1c32);container-type:size;contain:layout size}
+#out2 .opstub::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2078%20210%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e5c88c%22%20stroke-width%3D%22.8%22%20opacity%3D%22.55%22%3E%3Cpath%20d%3D%22M2%200%20L39%2022%20L76%200%20M2%20210%20L39%20188%20L76%20210%22%2F%3E%3Cpath%20d%3D%22M9%200%20L39%2029%20L69%200%20M9%20210%20L39%20181%20L69%20210%22%2F%3E%3Cpath%20d%3D%22M16%200%20L39%2036%20L62%200%20M16%20210%20L39%20174%20L62%20210%22%2F%3E%3Cpath%20d%3D%22M23%200%20L39%2043%20L55%200%20M23%20210%20L39%20167%20L55%20210%22%2F%3E%3Cpath%20d%3D%22M8%2045%20V165%20M70%2045%20V165%22%20opacity%3D%22.7%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-size:100% 100%;background-repeat:no-repeat}
+#out2 .opgo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-90deg);max-width:none;width:max-content;white-space:nowrap;padding:0;border:0;border-radius:0;background:transparent;color:#e5c88c;font-family:"Times New Roman",Times,serif;font-size:33px;font-size:min(33px,78cqw,20cqh);font-style:normal;font-weight:700;letter-spacing:1px;line-height:1;text-transform:uppercase}
+#out2 .opcard:hover .opgo{background:transparent;color:#f5dfad}
+#out2 .opcard:hover .opstub{background:linear-gradient(135deg,#102743,#21466e,#102743)}
+#out2 .opcard:focus-visible .opstub{box-shadow:inset 0 0 0 2px #e5c88c}
+@media(max-width:640px){#out2 .tk.opcard{--stub:12%}#out2 .opgo{font-size:20px;font-size:min(33px,78cqw,20cqh)}}
 </style>
 </head>
 <body>
@@ -608,7 +618,7 @@ function gambar2() {
       '<div class="opstore">'+d(r[2])+'</div><div class="opstatus'+(done?' done':'')+'">'+d(r[7])+' · WMS: '+d(r[6])+'</div>'+
       '<div class="opvehicle"><div><div class="oplabel">Driver</div><div class="opval">'+(kosong(r[10])?hl(drvNama(r[10])):'-')+'</div></div><div><div class="oplabel">Kendaraan / No. Polisi</div><div class="opval">'+d(r[9])+'</div></div></div>'+
       '<div class="opmeta">'+line('Ship To',d(r[1]))+line('Kota',d(r[3]))+line('Tanggal Pengiriman',esc(tgl))+line('CBM',fmt(num(r[4]),2)+' m³')+
-      '</div></div><div class="opstub"><div class="opgo">Detail</div></div></div></div>';
+      '</div></div><div class="opstub"><div class="opgo">DETAIL</div></div></div></div>';
   };
   out2.innerHTML = lim.map(tiket).join('');
   ft2.innerHTML = (FUZ2 ? '<span class="note">Tidak ada yang persis sama. Menampilkan hasil yang mirip.</span>' : '') +
