@@ -336,6 +336,12 @@
   .shell{display:block;min-height:100vh}
   .main{width:100%}
   #v2.app{padding-bottom:32px}
+
+/* Operational compact order card */
+#out2 .tkw{margin-bottom:10px;filter:none}
+#out2 .tk.opcard{display:block;mask:none;-webkit-mask:none;background:#fff;color:#15365b;padding:12px;border:1px solid #dce3ec;box-shadow:0 3px 12px #0002;max-width:100%;box-sizing:border-box}
+.ophead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.opkey{min-width:0;overflow-wrap:anywhere;font-size:18px;font-weight:800}.oplabel{font-size:11px;color:#64748b;font-weight:500}.opbu{background:#15365b;color:white;padding:5px 8px;border-radius:5px;font-size:11px;font-weight:700;text-align:center;max-width:42%;overflow-wrap:anywhere}.opstore{font-weight:700;font-size:14px;margin:5px 0 8px;overflow-wrap:anywhere}.opstatus{border:1px solid #b6cce4;background:#edf4fc;color:#205e9d;border-radius:5px;padding:6px 8px;font-size:12px;font-weight:700;overflow-wrap:anywhere}.opstatus.done{background:#e8f5ec;color:#187844;border-color:#a7d7b5}.opvehicle{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.opvehicle>div{background:#f1f4f8;padding:8px;border-radius:6px}.opval{font-size:13px;font-weight:700;overflow-wrap:anywhere}.opline{display:flex;justify-content:space-between;gap:12px;padding:3px 0;align-items:baseline}.opline .opval{text-align:right;min-width:0}.opgo{background:#15365b;color:white;text-align:center;padding:8px;border-radius:6px;margin-top:8px;font-size:12px;font-weight:700}.opcard:hover .opgo{background:#244d79}
+
 </style>
 </head>
 <body>
@@ -407,6 +413,7 @@ const hariIni = () => {
   const n = new Date();
   return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
 };
+const fmtTgl = t => { if (!t) return '-'; const p = String(t).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(t); };
 const labelTglH = t => '<em' + (t > hariIni() ? ' class="plan"' : '') + '>' + labelTgl(t) + '</em>';
 const labelTgl = t => {
   const p = t.split('-');
@@ -573,19 +580,18 @@ function gambar2() {
   const lim = R2.slice(0, s2Limit);
   const tiket = i => {
     const r = ROWS[i], lk = String(r[12] || '').trim().toUpperCase() === 'LK';
-    const tgl = lk ? '' : fmtTgl(r[0]) + (r[0] > hariIni() ? '<span class="bw">PLAN</span>' : '');
+    const tgl = lk ? '-' : fmtTgl(r[0]) + (r[0] > hariIni() ? ' · PLAN' : '');
     const d = v => kosong(v) ? hl(v) : '-';
-    return '<div class="tkw"><div class="tk" tabindex="0" role="button" data-r="' + i + '" aria-label="Klik detail order ' + esc(String(r[5])) + '">' +
-      '<div class="tkm"><div class="tkh">' + pill(r[7]) + '<span class="wms">' + d(r[6]) + '</span><span class="tgl">' + tgl + '</span></div>' +
-      '<div class="tkk">' + d(r[5]) + '</div>' +
-      '<div class="tkr"><div><div class="lb">Dari</div><div class="vl">Gudang</div></div>' +
-      '<div class="tkl"><i></i>' + ico('truck') + '<i></i></div>' +
-      '<div class="tkto"><div class="kt">Ke · ' + hl(r[1]) + '</div><div class="vl">' + d(r[2]) + '</div><div class="kt">' + d(r[3]) + '</div></div></div></div>' +
-      '<div class="tks"></div>' +
-      '<div class="tkr2"><div class="in"><div class="lb">CBM</div><div class="cb">' + fmt(num(r[4]), 2) + '</div>' +
-      '<div class="lb" style="margin-top:10px">Kendaraan</div><div class="vl">' + d(r[9]) + '</div>' +
-      '<div class="lb" style="margin-top:8px">Driver</div><div class="vl">' + (kosong(r[10]) ? hl(drvNama(r[10])) : '-') + '</div></div>' +
-      '<div class="go">' + ico('chev') + '<span>Klik detail</span></div></div></div></div>';
+    const alias = {'INFORMA':'INFORMA','IE':'INFORMA ELECTRONICS','INFORMA ELECTRONICS':'INFORMA ELECTRONICS','ELECTRONICS':'INFORMA ELECTRONICS','SELMA':'SELMA'};
+    const bu = alias[String(r[17] || '').trim().toUpperCase().replace(/\s+/g,' ')] || '-';
+    const done = String(r[7] || '').trim().toUpperCase() === 'TERKIRIM';
+    const line = (label,value) => '<div class="opline"><span class="oplabel">'+label+'</span><span class="opval">'+value+'</span></div>';
+    return '<div class="tkw"><div class="tk opcard" tabindex="0" role="button" data-r="'+i+'" aria-label="Klik detail order '+esc(String(r[5]))+'">'+
+      '<div class="ophead"><div class="opkey"><div class="oplabel">ORDER KEY</div>'+d(r[5])+'</div><div class="opbu">'+esc(bu)+'</div></div>'+
+      '<div class="opstore">'+d(r[2])+'</div><div class="opstatus'+(done?' done':'')+'">'+d(r[7])+' · WMS: '+d(r[6])+'</div>'+
+      '<div class="opvehicle"><div><div class="oplabel">Driver</div><div class="opval">'+(kosong(r[10])?hl(drvNama(r[10])):'-')+'</div></div><div><div class="oplabel">Kendaraan / No. Polisi</div><div class="opval">'+d(r[9])+'</div></div></div>'+
+      line('Ship To',d(r[1]))+line('Kota',d(r[3]))+line('Tanggal Pengiriman',esc(tgl))+line('CBM',fmt(num(r[4]),2)+' m³')+
+      '<div class="opgo">Lihat detail order</div></div></div>';
   };
   out2.innerHTML = lim.map(tiket).join('');
   ft2.innerHTML = (FUZ2 ? '<span class="note">Tidak ada yang persis sama. Menampilkan hasil yang mirip.</span>' : '') +
