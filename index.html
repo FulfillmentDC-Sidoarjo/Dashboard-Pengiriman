@@ -223,7 +223,7 @@
   #v2 .sw{min-width:0}
   #v2 .sw input[type=search]{border-radius:28px;padding:14px 18px 14px 46px;font-size:15px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35)}
   #v2 .sic{position:absolute;left:17px;top:50%;width:18px;height:18px;transform:translateY(-50%);stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-  #v2 .ck{display:flex;justify-content:center;margin:10px 0 0}
+  #v2 .smart-hint{text-align:center;margin:10px 0 0;font-size:12px;color:var(--mut);line-height:1.5}
   #v2 .sph{text-align:center;color:var(--mut);font-size:12px;line-height:1.7;margin-top:10px}
   #v2.has .sph{display:none}
   #v2:not(.has) .sum,#v2:not(.has) .ft{display:none}
@@ -388,10 +388,10 @@
       <h1 class="spt">PENCARIAN ORDER</h1>
       <div class="sw" id="sw2">
         <svg class="sic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
-        <input type="search" id="q2" placeholder="Cari order key, ship to, toko, kota, driver, status, type..." aria-label="Cari order" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sg2" aria-autocomplete="list">
+        <input type="search" id="q2" placeholder="Masukkan satu atau beberapa Order Key..." aria-label="Cari order" aria-describedby="smartHint" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sg2" aria-autocomplete="list">
         <div class="sg" id="sg2" role="listbox" hidden></div>
       </div>
-      <label class="ck"><input type="checkbox" id="or2"> Cocokkan salah satu kata (untuk banyak order key)</label>
+      <div class="smart-hint" id="smartHint">Pisahkan Order Key dengan koma, spasi, atau Enter.</div>
       <div class="sph" id="sph"><span id="sphT">Memuat data...</span><br><span id="meta2"></span></div>
       <div class="bus"><h4>BUSINESS UNIT</h4><div class="busl" id="busl"></div><div class="busn">NDC SIDOARJO</div></div>
       <div class="sum">
@@ -459,7 +459,7 @@ const NO_WIL = 'Tanpa wilayah';
 const wilDari = r => String((WIL[r[1]] != null ? WIL[r[1]] : r[8]) || '').trim();
 
 // ===== pembantu pencarian (dipakai menu PENCARIAN ORDER dan jendela detail) =====
-const tokensOf = s => String(s || '').trim().toLowerCase().split(/[\s,;]+/).filter(Boolean).slice(0, 30);
+const tokensOf = s => String(s || '').trim().toLowerCase().split(/[\s,;]+/).filter(Boolean);
 let HLRE = null, DQ = null; // DQ: kata pencarian untuk jendela detail (null = pakai kotak cari menu 1)
 const setHL = ts => {
   const p = ts.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
@@ -496,7 +496,7 @@ document.getElementById('busl').innerHTML = BU_LIST.map(k => '<div class="bust">
 try { history.replaceState(null, '', '#order'); } catch (e) {}
 
 // ===================== menu PENCARIAN ORDER =====================
-const q2El = document.getElementById('q2'), sg2El = document.getElementById('sg2'), or2El = document.getElementById('or2');
+const q2El = document.getElementById('q2'), sg2El = document.getElementById('sg2');
 const out2 = document.getElementById('out2'), ft2 = document.getElementById('ft2');
 let IDX = null, VOCAB = null, SUG = null, SGL = [], sgOn = -1;
 let s2Key = '', s2Dir = 'desc', s2Limit = 100, R2 = [], TOK2 = [], FUZ2 = false;
@@ -533,11 +533,12 @@ function mirip(t) {
   return o;
 }
 
+const isOrderToken = t => /^\d+$/.test(t) || (/\d/.test(t) && /^[a-z0-9._/-]+$/i.test(t));
 function cari2(tetap) {
   if (!tetap) s2Limit = 100;
   const q = q2El.value.trim().toLowerCase();
-  const or = or2El.checked;
-  const toks = Array.from(new Set(tokensOf(q))).slice(0, or ? 30 : 8);
+  const toks = Array.from(new Set(tokensOf(q)));
+  const or = toks.length > 1 && (/[;,]/.test(q) || toks.every(isOrderToken));
   TOK2 = toks; FUZ2 = false; R2 = [];
   const nEl = document.getElementById('o2n'), sEl = document.getElementById('o2s'), cEl = document.getElementById('o2c'), iEl = document.getElementById('o2i');
   setHL(toks);
@@ -552,8 +553,8 @@ function cari2(tetap) {
   let idx = [];
   const okAll = (h, es) => or ? es.some(x => x.some(w => h.includes(w))) : es.every(x => x.some(w => h.includes(w)));
   const ex = toks.map(t => [t]);
-  for (let i = 0; i < IDX.length; i++) if (okAll(IDX[i], ex)) idx.push(i);
-  if (!idx.length) {
+  for (let i = 0; i < IDX.length; i++) if (or && toks.every(isOrderToken) ? toks.some(t => [ROWS[i][5], ROWS[i][13]].some(v => String(v ?? "").toLowerCase().includes(t))) : okAll(IDX[i], ex)) idx.push(i);
+  if (!idx.length && !(or && toks.every(isOrderToken))) {
     const ex2 = toks.map(t => [t].concat(mirip(t)));
     for (let i = 0; i < IDX.length; i++) if (okAll(IDX[i], ex2)) idx.push(i);
     if (idx.length) { FUZ2 = true; setHL(Array.from(new Set([].concat.apply([], ex2)))); }
@@ -684,12 +685,13 @@ ft2.addEventListener('click', e => {
   s2Limit += 100; setHL(TOK2); gambar2();
   const nb = document.getElementById('more2'); if (nb) nb.focus();
 });
-or2El.addEventListener('change', () => cari2());
+
 
 // saran otomatis
 function sgTutup() { sg2El.hidden = true; sgOn = -1; q2El.setAttribute('aria-expanded', 'false'); q2El.removeAttribute('aria-activedescendant'); }
 function sgTampil() {
   const ts = tokensOf(q2El.value), t = ts[ts.length - 1] || '';
+  if (ts.length > 1 && (ts.every(isOrderToken) || /[;,]/.test(q2El.value))) { sgTutup(); return; }
   if (!SUG || t.length < 2) { sgTutup(); return; }
   SGL = [];
   SUG.forEach((arr, gi) => {
@@ -725,9 +727,17 @@ function sgPilih(i) {
   sgTutup(); cari2(); q2El.focus();
 }
 let q2Timer = 0;
+q2El.addEventListener('paste', e => {
+  const raw = e.clipboardData && e.clipboardData.getData('text');
+  if (!raw || !/[\r\n\t]/.test(raw)) return;
+  e.preventDefault();
+  q2El.value = raw.trim().replace(/[\r\n\t]+/g, ', ');
+  q2El.dispatchEvent(new Event('input', {bubbles:true}));
+});
 q2El.addEventListener('input', () => { sgTampil(); clearTimeout(q2Timer); q2Timer = setTimeout(() => cari2(), 150); });
 q2El.addEventListener('focus', () => { if (q2El.value.trim()) sgTampil(); });
 q2El.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && sgOn < 0) { e.preventDefault(); sgTutup(); clearTimeout(q2Timer); cari2(); if (q2El.value.trim() && tokensOf(q2El.value).every(isOrderToken)) q2El.value = q2El.value.trim().replace(/[,;]+$/, '') + ', '; return; }
   if (sg2El.hidden) { if (e.key === 'ArrowDown' && q2El.value.trim()) sgTampil(); return; }
   if (e.key === 'ArrowDown') { e.preventDefault(); sgSorot(sgOn + 1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); sgSorot(sgOn - 1); }
