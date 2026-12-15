@@ -375,13 +375,27 @@
  #out2 .opmain{padding:10px;gap:6px}
  #out2 .opstore{font-size:13px}
 }
+
+/* Premium Art Deco Lite */
+#orderLoader[hidden],#orderLoader [hidden]{display:none!important}
+#v2[data-load]:not([data-load="ready"]) .sph,#v2[data-load]:not([data-load="ready"]) .sum,#v2[data-load]:not([data-load="ready"]) .ft{display:none}
+#orderLoader{max-width:380px;margin:24px auto 0;padding:12px 20px 24px;text-align:center;color:#e0c99d;box-sizing:border-box}
+#orderLoader svg{display:block;width:100%;height:auto;max-width:340px;margin:auto}
+.ad-diamond{transform-origin:170px 38px;animation:adrotate 7s linear infinite}
+.ad-track{width:140px;height:2px;background:#354966;margin:0 auto 18px;overflow:hidden}
+.ad-progress{width:40%;height:100%;background:#d8bf8b;animation:adslide 1.8s ease-in-out infinite}
+.ad-copy{font-size:13px;letter-spacing:.6px}.ad-sub{font-size:10px;color:#aebed2;letter-spacing:2px;margin-top:9px}
+#adRetry{margin-top:14px;padding:9px 18px;border:1px solid #c8ad7a;border-radius:8px;background:transparent;color:#e0c99d;cursor:pointer;font:inherit}
+@keyframes adrotate{to{transform:rotate(360deg)}}
+@keyframes adslide{from{transform:translateX(-100%)}to{transform:translateX(350%)}}
+@media(prefers-reduced-motion:reduce){.ad-diamond,.ad-progress{animation:none}}
 </style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><b></b></div>
 <div class="shell">
 <div class="main">
-<div class="app" id="v2">
+<div class="app" id="v2" data-load="loading">
   <div class="spw">
     <div class="sp">
       <div class="lgp"><img alt="Kawan Lama Group" id="imgKlg" width="260" height="50" decoding="async"></div>
@@ -392,7 +406,7 @@
         <div class="sg" id="sg2" role="listbox" hidden></div>
       </div>
       <div class="smart-hint" id="smartHint">Pisahkan Order Key dengan koma, spasi, atau Enter.</div>
-      <div class="sph" id="sph"><span id="sphT">Memuat data...</span><br><span id="meta2"></span></div>
+      <div class="sph" id="sph"><span id="sphT"></span><br><span id="meta2"></span></div>
       <div class="bus"><h4>BUSINESS UNIT</h4><div class="busl" id="busl"></div><div class="busn">NDC SIDOARJO</div></div>
       <div class="sum">
         <span><b id="o2n">-</b> order</span>
@@ -400,6 +414,16 @@
         <span><b id="o2c">-</b> CBM</span>
         <span class="sd" id="o2i"></span>
       </div>
+      <section id="orderLoader" aria-label="Status pemuatan data">
+        <div id="adMotion" aria-hidden="true"><svg viewBox="0 0 340 135" fill="none">
+          <g stroke="#bfa477" stroke-width=".8"><path d="M10 40V10H90 M16 32V16H75 M330 40V10H250 M324 32V16H265 M10 95V125H90 M16 103V119H75 M330 95V125H250 M324 103V119H265"/></g>
+          <g class="ad-diamond" stroke="#d8bf8b"><path d="M170 14L194 38 170 62 146 38Z M170 21L187 38 170 55 153 38Z"/><path d="M170 28L180 38 170 48 160 38Z" fill="#d8bf8b" fill-opacity=".2"/></g>
+          <text x="170" y="93" text-anchor="middle" fill="#e0c99d" font-family="Georgia,serif" font-size="18" letter-spacing="6">LOADING</text>
+        </svg><div class="ad-track"><div class="ad-progress"></div></div></div>
+        <div class="ad-copy" id="adMessage" role="status" aria-live="polite">Menyiapkan data pengiriman</div>
+        <div class="ad-sub">NDC SIDOARJO</div>
+        <button type="button" id="adRetry" hidden>Coba Lagi</button>
+      </section>
       <div id="out2"></div>
       <div class="ft" id="ft2"></div>
     </div>
@@ -430,17 +454,38 @@ let ROWS = [];  // SEMUA type: dipakai menu PENCARIAN ORDER
 let ADDR = {}; // alamat per ship to
 let WIL = {}; // wilayah per ship to (opsional; bisa juga kolom ke-9 di tiap baris)
 
-fetch(API).then(r => r.json()).then(d => {
-  if (d.error) throw new Error(d.error);
-  ROWS = d.rows || [];
-  ADDR = d.addr || {};
-  WIL = d.wil || {};
-  document.getElementById('meta2').textContent = 'Data diperbarui ' +
-    new Date(d.updated).toLocaleString('id-ID', {dateStyle: 'medium', timeStyle: 'short'});
-  if (window.siapOrder) siapOrder();
-}).catch(() => {
-  document.getElementById('out2').innerHTML = '<div class="empty">Data belum bisa dimuat.</div>';
-});
+let orderLoadState = 'loading';
+function setOrderLoad(state) {
+  orderLoadState = state;
+  document.getElementById('v2').dataset.load = state;
+  document.getElementById('orderLoader').hidden = state === 'ready';
+  document.getElementById('adMotion').hidden = state !== 'loading';
+  document.getElementById('adRetry').hidden = state !== 'error';
+  document.getElementById('adMessage').textContent = state === 'error' ? 'Data belum berhasil dimuat. Silakan coba lagi.' : 'Menyiapkan data pengiriman';
+}
+async function loadOrders() {
+  setOrderLoad('loading');
+  try {
+    const response = await fetch(API);
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const d = await response.json();
+    if (d.error || !Array.isArray(d.rows)) throw new Error(d.error || 'Invalid rows');
+    ROWS = d.rows;
+    ADDR = d.addr || {};
+    WIL = d.wil || {};
+    document.getElementById('meta2').textContent = 'Data diperbarui ' +
+      new Date(d.updated).toLocaleString('id-ID', {dateStyle: 'medium', timeStyle: 'short'});
+    VOCAB = null;
+    siapOrder();
+    setOrderLoad('ready');
+  } catch (err) {
+    IDX = null;
+    SUG = null;
+    out2.innerHTML = '';
+    setOrderLoad('error');
+  }
+}
+
 
 const hariIni = () => {
   const n = new Date();
@@ -543,7 +588,7 @@ function cari2(tetap) {
   const nEl = document.getElementById('o2n'), sEl = document.getElementById('o2s'), cEl = document.getElementById('o2c'), iEl = document.getElementById('o2i');
   setHL(toks);
   document.getElementById('v2').classList.toggle('has', toks.length > 0);
-  if (!IDX) { out2.innerHTML = pesan('Data belum dimuat.'); return; }
+  if (!IDX) { out2.innerHTML = ''; return; }
   if (!toks.length) {
     nEl.textContent = sEl.textContent = cEl.textContent = '-'; iEl.textContent = ''; ft2.innerHTML = '';
     out2.innerHTML = '';
@@ -748,6 +793,8 @@ sg2El.addEventListener('mousedown', e => e.preventDefault()); // fokus tetap di 
 sg2El.addEventListener('click', e => { const it = e.target.closest('.sgi'); if (it) sgPilih(+it.dataset.i); });
 document.addEventListener('click', e => { if (!sg2El.hidden && !document.getElementById('sw2').contains(e.target)) sgTutup(); });
 window.siapOrder = siapOrder;
+document.getElementById('adRetry').addEventListener('click', loadOrders);
+loadOrders();
 </script>
 </body>
 </html>
